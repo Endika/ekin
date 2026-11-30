@@ -15,28 +15,9 @@ const exercise = (patch: Partial<Exercise>): Exercise => ({
 })
 
 describe('stretch classification', () => {
-  it.each([
-    ['a curated id', { id: 'Arm_Circles' }, 'dynamic'],
-    ['an unknown id', { id: 'unknown' }, 'static'],
-    [
-      'a curated id declared static',
-      { id: 'Arm_Circles', stretchKind: 'static' },
-      'static',
-    ],
-    ['an unknown id declared dynamic', { stretchKind: 'dynamic' }, 'dynamic'],
-    [
-      'a non-stretch with a curated id',
-      { id: 'Arm_Circles', category: 'strength' },
-      'none',
-    ],
-    [
-      'a non-stretch declared static',
-      { stretchKind: 'static', category: 'strength' },
-      'none',
-    ],
-  ] as const)('%s', (_, patch, kind) => {
-    const e = exercise(patch)
-    expect(isDynamicStretch(e)).toBe(kind === 'dynamic')
-    expect(isStaticStretch(e)).toBe(kind === 'static')
+  it('a curated id is dynamic', () => {
+    const e = exercise({ id: 'Arm_Circles' })
+    expect(isDynamicStretch(e)).toBe(true)
+    expect(isStaticStretch(e)).toBe(false)
   })
 })

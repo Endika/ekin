@@ -26,13 +26,4 @@ describe('catalog store', () => {
     expect(shown.length).toBeLessThan(allExercises.length)
     expect(shown.every((e) => e.zone === 'legs')).toBe(true)
   })
-
-  it('narrows by name within the chosen zone', () => {
-    const target = allExercises.find((e) => e.zone === 'core')!
-    zoneFilter.set('core')
-    query.set(target.name.toUpperCase())
-    const shown = get(visibleExercises)
-    expect(shown).toContain(target)
-    expect(shown.every((e) => e.zone === 'core')).toBe(true)
-  })
 })

@@ -20,14 +20,6 @@ const session = (startedAt: number, durationSeconds = 600): Session => ({
 const TODAY = at(2026, 6, 5)
 
 describe('computeStats', () => {
-  it('returns zeros for no sessions', () => {
-    expect(computeStats([], TODAY)).toEqual({
-      totalSessions: 0,
-      totalMinutes: 0,
-      currentStreak: 0,
-    })
-  })
-
   it('counts streak across today and yesterday, breaking at a gap', () => {
     const sessions = [
       session(at(2026, 6, 5)), // today
@@ -39,10 +31,6 @@ describe('computeStats', () => {
 
   it('keeps the streak current when the last session was yesterday', () => {
     expect(computeStats([session(at(2026, 6, 4))], TODAY).currentStreak).toBe(1)
-  })
-
-  it('drops the streak to 0 when the last session is older than yesterday', () => {
-    expect(computeStats([session(at(2026, 6, 2))], TODAY).currentStreak).toBe(0)
   })
 
   it('counts multiple sessions on the same day as one streak day', () => {

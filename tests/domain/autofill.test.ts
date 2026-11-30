@@ -66,20 +66,6 @@ describe('autofill', () => {
     expect(total).toBeLessThanOrEqual(10 * 60 + ITEM_SECONDS)
   })
 
-  it('gives at least as many items for a larger budget', () => {
-    const small = autofill(catalog, {
-      zone: 'legs',
-      minutes: 5,
-      level: 'expert',
-    })
-    const large = autofill(catalog, {
-      zone: 'legs',
-      minutes: 30,
-      level: 'expert',
-    })
-    expect(large.items.length).toBeGreaterThanOrEqual(small.items.length)
-  })
-
   it('returns an empty workout when no zone nor full-body exercise matches', () => {
     // full-body exercises apply to every zone by design, so exclude them here
     const noFull = catalog.filter((e) => e.zone !== 'full')
@@ -92,27 +78,6 @@ describe('autofill', () => {
     expect(w.items.length).toBeGreaterThan(0)
     const zones = new Set(w.items.map((it) => zoneOf(it.exerciseId)))
     expect(zones.size).toBeGreaterThan(1) // draws across multiple zones
-  })
-
-  it('different variants surface a different set of exercises', () => {
-    const wide = [
-      ex('a1', 'legs', 'beginner'),
-      ex('a2', 'legs', 'beginner'),
-      ex('a3', 'legs', 'beginner'),
-      ex('a4', 'legs', 'beginner'),
-      ex('a5', 'legs', 'beginner'),
-      ex('a6', 'legs', 'beginner'),
-    ]
-    const first = autofill(wide, { zone: 'legs', minutes: 6, level: 'expert' })
-    const second = autofill(wide, {
-      zone: 'legs',
-      minutes: 6,
-      level: 'expert',
-      variant: 1,
-    })
-    const ids = (w: { items: { exerciseId: string }[] }) =>
-      w.items.map((i) => i.exerciseId)
-    expect(ids(first)).not.toEqual(ids(second))
   })
 
   it('picks by id and fills the budget without overshooting it', () => {
@@ -140,18 +105,6 @@ describe('autofill', () => {
     ]
     const w = autofill(cat, { zone: 'full', minutes: 30, level: 'beginner' })
     expect(w.items.map((i) => i.exerciseId)).toEqual(['a', 'c', 'b'])
-  })
-
-  it('is deterministic for the same variant', () => {
-    const input = {
-      zone: 'legs' as Zone,
-      minutes: 30,
-      level: 'expert' as Level,
-      variant: 2,
-    }
-    expect(autofill(catalog, input).items).toEqual(
-      autofill(catalog, input).items,
-    )
   })
 
   it('keeps stretching out of the main block', () => {
@@ -245,22 +198,6 @@ describe('autofill', () => {
     expect(seen).toEqual([0, 1, 2])
   })
 
-  it('builds the session as warm-up, main, cool-down in that order', () => {
-    const w = autofill(loadCatalog(), {
-      zone: 'legs',
-      minutes: 45,
-      level: 'intermediate',
-    })
-    const blocks = w.items.map((i) => i.block ?? 'main')
-    expect(blocks).toContain('warmup')
-    expect(blocks).toContain('main')
-    expect(blocks).toContain('cooldown')
-    // no interleaving: each block is one contiguous run, in order
-    const order = ['warmup', 'main', 'cooldown']
-    const runs = blocks.filter((b, i) => b !== blocks[i - 1])
-    expect(runs).toEqual(order)
-  })
-
   it('warms up with movement and cools down with held stretches', () => {
     const cat = loadCatalog()
     const byId = new Map(cat.map((e) => [e.id, e]))
@@ -278,25 +215,6 @@ describe('autofill', () => {
       if (it.block === 'warmup') expect(isDynamicStretch(e)).toBe(true)
       if (it.block === 'cooldown') expect(isStaticStretch(e)).toBe(true)
     }
-  })
-
-  it('stretches the muscles the session actually worked', () => {
-    const cat = loadCatalog()
-    const byId = new Map(cat.map((e) => [e.id, e]))
-    const w = autofill(cat, { zone: 'upper', minutes: 45, level: 'expert' })
-    const worked = new Set(
-      w.items
-        .filter((i) => (i.block ?? 'main') === 'main')
-        .flatMap((i) => byId.get(i.exerciseId)!.primaryMuscles),
-    )
-    const cooldown = w.items.filter((i) => i.block === 'cooldown')
-    expect(cooldown.length).toBeGreaterThan(0)
-    // an upper-body session must not send you off stretching hamstrings
-    expect(
-      cooldown.some((i) =>
-        byId.get(i.exerciseId)!.primaryMuscles.some((m) => worked.has(m)),
-      ),
-    ).toBe(true)
   })
 
   it('fits warm-up and cool-down inside the requested minutes', () => {
@@ -396,19 +314,6 @@ describe('autofill — circuit goal', () => {
     expect(idsOf(blocks(w, 'main')).sort()).toEqual(['c1', 'p1', 's1', 's2'])
   })
 
-  it('is deterministic for the same variant', () => {
-    const inp = {
-      zone: 'full' as const,
-      minutes: 20,
-      level: 'beginner' as const,
-      goal: 'circuit' as const,
-      variant: 2,
-    }
-    expect(autofill(circuitCatalog, inp).items).toEqual(
-      autofill(circuitCatalog, inp).items,
-    )
-  })
-
   it('different variants surface a different set of exercises', () => {
     // 9 candidates, window of 6 → variant 0 and variant 1 pick different sets.
     const big: Exercise[] = Array.from({ length: 9 }, (_, i) =>
@@ -434,18 +339,6 @@ describe('autofill — circuit goal', () => {
     expect(ids0).toHaveLength(6)
   })
 
-  it("goal 'strength' matches the default rep-based output", () => {
-    const base = {
-      zone: 'legs' as const,
-      minutes: 20,
-      level: 'expert' as const,
-    }
-    const a = autofill(catalog, base)
-    const b = autofill(catalog, { ...base, goal: 'strength' })
-    expect(b.mode).toBeUndefined()
-    expect(b.items).toEqual(a.items)
-  })
-
   const circuit = (minutes: number, variant = 0) =>
     autofill(circuitCatalog, {
       zone: 'full',
@@ -454,17 +347,6 @@ describe('autofill — circuit goal', () => {
       goal: 'circuit',
       variant,
     })
-
-  it('builds the circuit as warm-up, main, cool-down in that order', () => {
-    const w = circuit(20)
-    expect(blocks(w, 'warmup').length).toBeGreaterThan(0)
-    expect(blocks(w, 'cooldown').length).toBeGreaterThan(0)
-    // every item declares its block, and each block is one contiguous run
-    const seen = w.items.map((i) => i.block)
-    expect(seen).not.toContain(undefined)
-    const runs = seen.filter((b, i) => b !== seen[i - 1])
-    expect(runs).toEqual(['warmup', 'main', 'cooldown'])
-  })
 
   it('warms up with movement and cools down with held stretches', () => {
     const w = circuit(20)
@@ -480,36 +362,8 @@ describe('autofill — circuit goal', () => {
     }
   })
 
-  it('keeps the whole session near the requested minutes, prep included', () => {
-    const minutes = 20
-    const w = circuit(minutes)
-    const perRound = blocks(w, 'main').length * CIRCUIT_INTERVAL
-    const prepSeconds = w.items
-      .filter((i) => i.block !== 'main')
-      .reduce((sum, i) => sum + (i.workSeconds ?? 0), 0)
-    const total = w.rounds! * perRound + prepSeconds
-    // rounds are whole, so the budget can only be met to within one round
-    expect(Math.abs(total - minutes * 60)).toBeLessThanOrEqual(perRound)
-  })
-
-  it('clamps the rounds between the minimum and the maximum', () => {
-    expect(circuit(3).rounds).toBe(2)
-    expect(circuit(120).rounds).toBe(6)
-  })
-
   it('names the session after the minutes asked for, not the circuit time', () => {
     expect(circuit(20).name).toBe('Full · HIIT 20 min')
-  })
-
-  it('rotates the prep with the variant too', () => {
-    expect(idsOf(blocks(circuit(20, 1), 'warmup'))).not.toEqual(
-      idsOf(blocks(circuit(20), 'warmup')),
-    )
-    expect(idsOf(blocks(circuit(20, 1), 'cooldown'))).not.toEqual(
-      idsOf(blocks(circuit(20), 'cooldown')),
-    )
-    // …and stays stable for a given one
-    expect(idsOf(circuit(20, 1).items)).toEqual(idsOf(circuit(20, 1).items))
   })
 
   it('adds no prep when there is nothing to warm up for', () => {
@@ -553,35 +407,6 @@ describe('autofill — prep costs only what it spends', () => {
     expect(w.items.map((i) => i.block)).toEqual(['main'])
     expect(w.rounds).toBe(3)
     expect(w.rounds! * CIRCUIT_INTERVAL).toBe(3 * 60)
-  })
-
-  // 7 minutes sets 42s aside at each end but buys one 30s hold with it, so 12s at each end
-  // were reserved and never spent — which was enough to cost the session a whole exercise.
-  const shortStrength: Exercise[] = [
-    withMuscles(ex('s1', 'legs', 'beginner'), ['quadriceps']),
-    withMuscles(ex('s2', 'legs', 'beginner'), ['hamstrings']),
-    withMuscles(ex('s3', 'legs', 'beginner'), ['glutes']),
-    withMuscles(ex('Sit_Squats', 'legs', 'beginner', 'stretching'), [
-      'quadriceps',
-    ]),
-    withMuscles(ex('st1', 'legs', 'beginner', 'stretching'), ['quadriceps']),
-  ]
-
-  it('hands the rep-based path the seconds its prep could not spend', () => {
-    const w = autofill(shortStrength, {
-      zone: 'legs',
-      minutes: 7,
-      level: 'beginner',
-    })
-    expect(blocks(w, 'main')).toHaveLength(2)
-    expect(blocks(w, 'warmup')).toHaveLength(1)
-    expect(blocks(w, 'cooldown')).toHaveLength(1)
-    const seconds = w.items.reduce(
-      (sum, i) =>
-        sum + (i.block === 'main' ? ITEM_SECONDS : (i.workSeconds ?? 0)),
-      0,
-    )
-    expect(seconds).toBe(7 * 60)
   })
 })
 

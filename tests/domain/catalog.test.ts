@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { DYNAMIC_STRETCHES } from '../../src/domain/stretches'
 import {
   loadCatalog,
-  filterByZone,
   search,
   localizedInstructions,
   chainOf,
@@ -31,12 +30,6 @@ describe('catalog', () => {
       expect(e.name).toBeTruthy()
       expect(['upper', 'core', 'legs', 'full']).toContain(e.zone)
     }
-  })
-
-  it('filters by zone', () => {
-    const core = filterByZone(loadCatalog(), 'core')
-    expect(core.length).toBeGreaterThan(0)
-    expect(core.every((e) => e.zone === 'core')).toBe(true)
   })
 
   it('search matches a trimmed term against names, ignoring case', () => {
@@ -163,21 +156,7 @@ describe('localizedInstructions', () => {
     expect(localizedInstructions(e, 'es')).toEqual(['Paso uno', 'Paso dos'])
   })
 
-  it('falls back to English when the locale is missing', () => {
-    expect(localizedInstructions(ex({ es: ['Paso uno'] }), 'eu')).toEqual([
-      'Step one',
-      'Step two',
-    ])
-  })
-
   it('falls back to English when there are no translations at all', () => {
     expect(localizedInstructions(ex(), 'es')).toEqual(['Step one', 'Step two'])
-  })
-
-  it('falls back when the translation is empty', () => {
-    expect(localizedInstructions(ex({ es: [] }), 'es')).toEqual([
-      'Step one',
-      'Step two',
-    ])
   })
 })

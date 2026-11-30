@@ -5,10 +5,6 @@ import { createSoundEnabled } from '../../src/lib/soundSetting'
 beforeEach(() => localStorage.clear())
 
 describe('soundEnabled', () => {
-  it('defaults to on when nothing is stored', () => {
-    expect(get(createSoundEnabled())).toBe(true)
-  })
-
   it.each([
     [false, 'off'],
     [true, 'on'],

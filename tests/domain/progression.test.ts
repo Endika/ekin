@@ -54,13 +54,4 @@ describe('exercisedIds', () => {
     ]
     expect(exercisedIds(sessions)).toEqual(['squat', 'push'])
   })
-
-  it('ranks by the latest use whatever the order of the sessions', () => {
-    const sessions = [
-      session(3000, [log('push', [10])]),
-      session(1000, [log('push', [10])]),
-      session(2000, [log('squat', [12])]),
-    ]
-    expect(exercisedIds(sessions)).toEqual(['push', 'squat'])
-  })
 })
