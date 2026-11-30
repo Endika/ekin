@@ -12,6 +12,7 @@ const AQ_KEY = 'AQ.' + 'Ab8RN6Kx_q-Zt0wPmY3vLs9JcHd2FeUg7oTiWnBa4XrQkVy1Ez'
 
 interface Call {
   url: string
+  method: string | undefined
   headers: Record<string, string>
   body: string
 }
@@ -25,6 +26,7 @@ function answer(status: number, body: unknown) {
   globalThis.fetch = async (input, init) => {
     calls.push({
       url: String(input),
+      method: init?.method,
       headers: { ...(init?.headers as Record<string, string>) },
       body: String(init?.body),
     })
@@ -85,6 +87,16 @@ describe('httpGeminiClient', () => {
     expect(calls[0].url).not.toContain('key=')
   })
 
+  it('posts the prompt as JSON in the shape Gemini expects', async () => {
+    answer(200, reply('ok'))
+    await httpGeminiClient(AQ_KEY).generate('write a plan')
+    expect(calls[0].method).toBe('POST')
+    expect(calls[0].headers['Content-Type']).toBe('application/json')
+    expect(JSON.parse(calls[0].body)).toEqual({
+      contents: [{ parts: [{ text: 'write a plan' }] }],
+    })
+  })
+
   it('still sends a legacy AIza key unchanged', async () => {
     const legacy = 'AIza' + 'SyD4x9Qw7Er2Ty8Ui1Op3As5Df6Gh0Jk'
     answer(200, reply('ok'))
@@ -115,6 +127,48 @@ describe('httpGeminiClient', () => {
   it('reports an unknown reason as a plain request failure', async () => {
     answer(429, googleError(429, 'RESOURCE_EXHAUSTED', 'RATE_LIMIT_EXCEEDED'))
     expect(await failureOf()).toBe('request_failed')
+  })
+
+  it.each([
+    ['a JSON null', 'null', 'request_failed'],
+    ['an envelope without details', '{"error":{"code":500}}', 'request_failed'],
+    [
+      'details that are not a list',
+      '{"error":{"details":"x"}}',
+      'request_failed',
+    ],
+    [
+      'a null entry before a known reason',
+      '{"error":{"details":[null,{"reason":"SERVICE_DISABLED"}]}}',
+      'api_disabled',
+    ],
+  ])('survives %s in the error body', async (_label, body, expected) => {
+    answer(500, body)
+    expect(await failureOf()).toBe(expected)
+  })
+
+  it('names the failure in the error message', () => {
+    expect(new GeminiError('invalid_key').message).toBe('gemini: invalid_key')
+  })
+
+  it('rejects a reply that carries no text', async () => {
+    const bodies = [
+      'null',
+      '{}',
+      '{"candidates":[]}',
+      '{"candidates":[{}]}',
+      '{"candidates":[{"content":{}}]}',
+      '{"candidates":[{"content":{"parts":[]}}]}',
+      '{"candidates":[{"content":{"parts":[{}]}}]}',
+      '{"candidates":[{"content":{"parts":[{"text":5}]}}]}',
+    ]
+    for (const body of bodies) {
+      answer(200, body)
+      await expect(
+        httpGeminiClient(AQ_KEY).generate('hi'),
+        body,
+      ).rejects.toThrow('gemini: empty response')
+    }
   })
 
   it('reports a non-JSON error body as a plain request failure', async () => {

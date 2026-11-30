@@ -34,15 +34,12 @@ export class GeminiError extends Error {
 async function failureOf(res: Response): Promise<GeminiFailure> {
   try {
     const body = await res.json()
-    const details: unknown = body?.error?.details
-    if (Array.isArray(details)) {
-      for (const d of details) {
-        const known = REASONS[d?.reason]
-        if (known) return known
-      }
+    for (const d of body.error.details) {
+      const known = REASONS[d?.reason]
+      if (known) return known
     }
   } catch {
-    // Not Google's JSON envelope (a proxy page, a truncated body).
+    // Not Google's JSON envelope (a proxy page, a truncated body, no details).
   }
   return 'request_failed'
 }
