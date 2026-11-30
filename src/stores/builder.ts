@@ -9,7 +9,7 @@ import {
   setWorkoutMode,
 } from '../domain/workout'
 
-function createBuilder() {
+export function createBuilder() {
   const { subscribe, set, update } = writable<Workout>(
     newWorkout('My workout', 'full'),
   )

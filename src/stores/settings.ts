@@ -10,7 +10,7 @@ function readKey(): string {
   }
 }
 
-function createGeminiKey() {
+export function createGeminiKey() {
   const { subscribe, set } = writable<string>(readKey())
   return {
     subscribe,

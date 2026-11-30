@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store'
+import { applyTheme } from './themeAttribute'
 
 export type Theme = 'system' | 'light' | 'dark'
 
@@ -7,23 +8,17 @@ const KEY = 'ekin:theme'
 function read(): Theme {
   try {
     const t = localStorage.getItem(KEY)
-    if (t === 'light' || t === 'dark' || t === 'system') return t
+    if (t === 'light' || t === 'dark') return t
   } catch {
     /* ignore */
   }
   return 'system'
 }
 
-function apply(theme: Theme): void {
-  const root = document.documentElement
-  if (theme === 'system') root.removeAttribute('data-theme')
-  else root.setAttribute('data-theme', theme)
-}
-
-function createTheme() {
+export function createTheme() {
   const initial = read()
   const { subscribe, set } = writable<Theme>(initial)
-  apply(initial)
+  applyTheme(initial)
   return {
     subscribe,
     set: (theme: Theme) => {
@@ -32,7 +27,7 @@ function createTheme() {
       } catch {
         /* ignore */
       }
-      apply(theme)
+      applyTheme(theme)
       set(theme)
     },
   }
