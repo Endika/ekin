@@ -290,4 +290,35 @@ describe('timed circuit with warm-up and cool-down', () => {
       { id: 'cool', phase: 'done', round: 0, left: 0 },
     ])
   })
+
+  it.each([
+    ['warm-up', 'warmup'],
+    ['cool-down', 'cooldown'],
+  ] as const)('plays a circuit of only %s items once', (_, block) => {
+    const only: Workout = {
+      ...timedWithPrep,
+      items: ['x', 'y'].map((exerciseId) => ({
+        ...timedWithPrep.items[0],
+        exerciseId,
+        block,
+      })),
+    }
+    expect(walk(only)).toEqual([
+      { id: 'x', phase: 'work', round: 0, left: 20 },
+      { id: 'y', phase: 'work', round: 0, left: 20 },
+      { id: 'y', phase: 'done', round: 0, left: 0 },
+    ])
+  })
+})
+
+describe('an empty workout', () => {
+  it.each([
+    ['rep-based', workout],
+    ['timed', timed],
+  ])('is done from the start and stays so (%s)', (_, base) => {
+    const s = initSession({ ...base, items: [] })
+    expect(s).toMatchObject({ phase: 'done', remaining: 0 })
+    expect(advance(s)).toBe(s)
+    expect(tick(s)).toBe(s)
+  })
 })

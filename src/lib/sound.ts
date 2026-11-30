@@ -1,33 +1,6 @@
-import { writable } from 'svelte/store'
+import { soundEnabled } from './soundSetting'
 
 export type Cue = 'work' | 'rest' | 'tick' | 'finish'
-
-const KEY = 'ekin:sound'
-
-function read(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== 'off'
-  } catch {
-    return true
-  }
-}
-
-function createSoundEnabled() {
-  const { subscribe, set } = writable<boolean>(read())
-  return {
-    subscribe,
-    set: (on: boolean) => {
-      try {
-        localStorage.setItem(KEY, on ? 'on' : 'off')
-      } catch {
-        /* ignore */
-      }
-      set(on)
-    },
-  }
-}
-
-export const soundEnabled = createSoundEnabled()
 
 let enabled = true
 soundEnabled.subscribe((on) => (enabled = on))
