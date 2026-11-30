@@ -19,10 +19,11 @@ const session = (startedAt: number, logs: SessionItemLog[]): Session => ({
 
 describe('exerciseSeries', () => {
   it('returns summed reps per session, oldest to newest', () => {
+    const other = log('squat', [99])
     const sessions = [
-      session(3000, [log('push', [10, 10])]),
-      session(1000, [log('push', [8, 7])]),
-      session(2000, [log('push', [9, 9, 9])]),
+      session(3000, [other, log('push', [10, 10])]),
+      session(1000, [other, log('push', [8, 7])]),
+      session(2000, [other, log('push', [9, 9, 9])]),
     ]
     expect(exerciseSeries(sessions, 'push')).toEqual([
       { dateMs: 1000, value: 15 },
@@ -52,5 +53,14 @@ describe('exercisedIds', () => {
       session(2000, [log('squat', [12])]),
     ]
     expect(exercisedIds(sessions)).toEqual(['squat', 'push'])
+  })
+
+  it('ranks by the latest use whatever the order of the sessions', () => {
+    const sessions = [
+      session(3000, [log('push', [10])]),
+      session(1000, [log('push', [10])]),
+      session(2000, [log('squat', [12])]),
+    ]
+    expect(exercisedIds(sessions)).toEqual(['push', 'squat'])
   })
 })

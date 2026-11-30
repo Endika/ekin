@@ -11,6 +11,17 @@ import {
 import type { Exercise } from '../../src/domain/types'
 import { NEEDS_EQUIPMENT } from '../../scripts/needs-equipment.mjs'
 
+const exercise: Exercise = {
+  id: 'x',
+  name: 'X',
+  zone: 'core',
+  level: 'beginner',
+  category: 'strength',
+  primaryMuscles: [],
+  instructions: [],
+  images: [],
+}
+
 describe('catalog', () => {
   it('loads only bodyweight exercises with required fields', () => {
     const all = loadCatalog()
@@ -28,10 +39,12 @@ describe('catalog', () => {
     expect(core.every((e) => e.zone === 'core')).toBe(true)
   })
 
-  it('search matches name case-insensitively', () => {
-    const all = loadCatalog()
-    const hit = search(all, all[0].name.slice(0, 4).toUpperCase())
-    expect(hit.some((e) => e.id === all[0].id)).toBe(true)
+  it('search matches a trimmed term against names, ignoring case', () => {
+    const named = (name: string): Exercise => ({ ...exercise, name })
+    const list = [named('Push-Up'), named('Squat')]
+    expect(search(list, '  PUSH ')).toEqual([list[0]])
+    expect(search(list, 'sq')).toEqual([list[1]])
+    expect(search(list, '  ')).toEqual(list)
   })
 
   // Ekin assumes nothing but the floor, a wall and household furniture. Upstream's
@@ -98,7 +111,9 @@ describe('progression chains', () => {
   ]
 
   it('orders a chain easiest first', () => {
-    expect(chainOf(list, 'push').map((e) => e.id)).toEqual([
+    const [easy, midA, midB, hard, other] = list
+    const shuffled = [hard, other, midB, easy, midA]
+    expect(chainOf(shuffled, 'push').map((e) => e.id)).toEqual([
       'easy',
       'mid-a',
       'mid-b',

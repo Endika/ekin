@@ -28,11 +28,7 @@ export function computeStats(sessions: Session[], todayMs: number): Stats {
   const today = dayKey(todayMs)
   const yesterday = prevDay(today)
 
-  let cursor: number
-  if (days.has(today)) cursor = today
-  else if (days.has(yesterday)) cursor = yesterday
-  else return { totalSessions, totalMinutes, currentStreak: 0 }
-
+  let cursor = days.has(today) ? today : yesterday
   let currentStreak = 0
   while (days.has(cursor)) {
     currentStreak++

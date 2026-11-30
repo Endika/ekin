@@ -17,7 +17,6 @@ export function filterByZone(list: Exercise[], zone: Zone): Exercise[] {
 
 export function search(list: Exercise[], term: string): Exercise[] {
   const q = term.trim().toLowerCase()
-  if (!q) return list
   return list.filter((e) => e.name.toLowerCase().includes(q))
 }
 

@@ -20,6 +20,7 @@ describe('workout reducers', () => {
   it('adds an item with sane defaults', () => {
     const w = addItem(newWorkout('w', 'core'), 'ex1')
     expect(w.items).toHaveLength(1)
+    expect(addItem(w, 'ex2').items[1]).not.toHaveProperty('block')
     expect(w.items[0]).toMatchObject({
       exerciseId: 'ex1',
       sets: 3,
@@ -78,9 +79,9 @@ describe('workout reducers', () => {
   })
 
   it('updates an item immutably', () => {
-    const base = addItem(newWorkout('w', 'core'), 'ex1')
+    const base = addItem(addItem(newWorkout('w', 'core'), 'ex1'), 'ex2')
     const next = updateItem(base, 0, { reps: 15 })
-    expect(next.items[0].reps).toBe(15)
+    expect(next.items.map((i) => i.reps)).toEqual([15, 10])
     expect(base.items[0].reps).toBe(10)
   })
 
@@ -181,6 +182,22 @@ describe('moveItem', () => {
     expect(idsOf(w)).toEqual(['warm', 'a', 'b', 'cool'])
   })
 
+  it('never moves an item past the end of its block', () => {
+    expect(idsOf(moveItem(circuit, 1, 3))).toEqual(['warm', 'b', 'a', 'cool'])
+  })
+
+  it('reads an item with no block as main', () => {
+    const mixed: Workout = {
+      ...circuit,
+      items: [
+        { ...station('a'), block: undefined },
+        station('b'),
+        station('c'),
+      ],
+    }
+    expect(idsOf(moveItem(mixed, 0, 2))).toEqual(['b', 'c', 'a'])
+  })
+
   it('reorders freely inside a block', () => {
     expect(idsOf(moveItem(circuit, 2, 1))).toEqual(['warm', 'b', 'a', 'cool'])
   })
@@ -230,6 +247,20 @@ describe('setWorkoutMode', () => {
     const reps = setWorkoutMode(timed, 'reps')
     expect(reps.mode).toBe('reps')
     expect(reps.items[0]).toMatchObject({ sets: 3, reps: 10 })
+  })
+
+  it('keeps a value of 1 and replaces a missing rest when going back to reps', () => {
+    const w = {
+      ...newWorkout('w', 'full'),
+      mode: 'timed' as const,
+      items: [
+        { exerciseId: 'a', sets: 1, reps: 1, restSeconds: 1 },
+        { exerciseId: 'b', sets: 1, reps: 1, restSeconds: 0 },
+      ],
+    }
+    const [one, noRest] = setWorkoutMode(w, 'reps').items
+    expect(one).toMatchObject({ sets: 1, reps: 1, restSeconds: 1 })
+    expect(noRest.restSeconds).toBe(30)
   })
 
   it('leaves a warm-up or cool-down item untouched in both directions', () => {
