@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.4](https://github.com/Endika/ekin/compare/v1.17.3...v1.17.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* never read a Gemini failure reason off the object prototype ([ed007f8](https://github.com/Endika/ekin/commit/ed007f8772842923df0dbb6051ffd3987305c4a8))
+
 ## [1.17.3](https://github.com/Endika/ekin/compare/v1.17.2...v1.17.3) (2026-11-23)
 
 
