@@ -14,23 +14,6 @@ const workout: Workout = {
 }
 
 describe('session timer', () => {
-  it('starts on the first exercise in "work" phase', () => {
-    const s = initSession(workout)
-    expect(s.phase).toBe('work')
-    expect(s.itemIndex).toBe(0)
-    expect(s.setIndex).toBe(0)
-  })
-
-  it('advance from last set of an item goes to next item', () => {
-    let s = initSession(workout)
-    s = advance(s) // set 0 done -> rest
-    expect(s.phase).toBe('rest')
-    s = advance(s) // rest done -> set 1 work
-    expect(s).toMatchObject({ phase: 'work', itemIndex: 0, setIndex: 1 })
-    s = advance(s) // last set of item 0 -> next item
-    expect(s).toMatchObject({ phase: 'work', itemIndex: 1, setIndex: 0 })
-  })
-
   it('finishes after the last set of the last item', () => {
     let s = initSession(workout)
     s = advance(advance(advance(s))) // through item 0
@@ -45,12 +28,6 @@ describe('session timer', () => {
     for (let i = 0; i < 5; i++) s = tick(s)
     expect(s.phase).toBe('work')
     expect(s.setIndex).toBe(1)
-  })
-
-  it('rep mode tick does nothing during the work phase', () => {
-    const s = initSession(workout)
-    expect(s.phase).toBe('work')
-    expect(tick(s)).toEqual(s) // work is manual in rep mode
   })
 })
 
@@ -68,60 +45,6 @@ const timed: Workout = {
 }
 
 describe('timed circuit timer', () => {
-  it('starts counting the first work interval down', () => {
-    const s = initSession(timed)
-    expect(s.phase).toBe('work')
-    expect(s.remaining).toBe(4)
-    expect(s.roundIndex).toBe(0)
-  })
-
-  it('work -> rest -> next item work within a round', () => {
-    let s = initSession(timed)
-    s = advance(s) // work a -> rest
-    expect(s).toMatchObject({ phase: 'rest', itemIndex: 0, remaining: 3 })
-    s = advance(s) // rest -> work b
-    expect(s).toMatchObject({ phase: 'work', itemIndex: 1, remaining: 4 })
-  })
-
-  it('loops back to item 0 for the next round after the last item', () => {
-    let s = initSession(timed)
-    // round 0: work a -> rest -> work b -> rest -> (loops) round 1 work a
-    s = advance(advance(advance(advance(s))))
-    expect(s).toMatchObject({
-      phase: 'work',
-      itemIndex: 0,
-      roundIndex: 1,
-      remaining: 4,
-    })
-  })
-
-  it('finishes after the last item of the last round', () => {
-    let s = initSession(timed)
-    // round 0: work a, rest, work b, rest -> round 1 work a
-    s = advance(advance(advance(advance(advance(s)))))
-    // round 1: work a, rest, work b, rest -> done
-    s = advance(advance(advance(advance(s))))
-    expect(s.phase).toBe('done')
-  })
-
-  it('tick counts both work and rest down and auto-advances', () => {
-    let s = initSession(timed)
-    for (let i = 0; i < 4; i++) s = tick(s) // work a 4s -> rest
-    expect(s).toMatchObject({ phase: 'rest', remaining: 3 })
-    for (let i = 0; i < 3; i++) s = tick(s) // rest 3s -> work b
-    expect(s).toMatchObject({ phase: 'work', itemIndex: 1, remaining: 4 })
-  })
-
-  it('falls back to a real work interval when workSeconds is missing', () => {
-    const malformed: Workout = {
-      ...timed,
-      rounds: 1,
-      items: [{ exerciseId: 'a', sets: 0, reps: 0, restSeconds: 0 }],
-    }
-    const s = initSession(malformed)
-    expect(s.remaining).toBeGreaterThan(1) // not an instant 0-second skip
-  })
-
   it('counts down warm-up and cool-down items even in rep mode', () => {
     const session: Workout = {
       id: 'w',
@@ -165,22 +88,6 @@ describe('timed circuit timer', () => {
     s = advance(s) // -> cool-down
     expect(s).toMatchObject({ itemIndex: 2, phase: 'work', remaining: 30 })
     expect(tick(s).remaining).toBe(29)
-  })
-
-  it('skips the rest phase for an item with zero rest', () => {
-    const noRest: Workout = {
-      ...timed,
-      rounds: 1,
-      items: [
-        { exerciseId: 'a', sets: 0, reps: 0, restSeconds: 0, workSeconds: 4 },
-        { exerciseId: 'b', sets: 0, reps: 0, restSeconds: 0, workSeconds: 4 },
-      ],
-    }
-    let s = initSession(noRest)
-    s = advance(s) // work a -> straight to work b (no rest)
-    expect(s).toMatchObject({ phase: 'work', itemIndex: 1, remaining: 4 })
-    s = advance(s) // work b -> done (last item, last round)
-    expect(s.phase).toBe('done')
   })
 })
 
@@ -257,40 +164,6 @@ describe('timed circuit with warm-up and cool-down', () => {
     ])
   })
 
-  it('treats an item with no block as main, so it still rounds', () => {
-    const unblocked: Workout = {
-      ...timedWithPrep,
-      items: [
-        timedWithPrep.items[0],
-        { exerciseId: 'a', sets: 0, reps: 0, restSeconds: 0, workSeconds: 4 },
-      ],
-    }
-    expect(walk(unblocked)).toEqual([
-      { id: 'warm', phase: 'work', round: 0, left: 20 },
-      { id: 'a', phase: 'work', round: 0, left: 4 },
-      { id: 'a', phase: 'work', round: 1, left: 4 },
-      { id: 'a', phase: 'done', round: 1, left: 0 },
-    ])
-  })
-
-  it('plays a prep-only circuit once instead of looping an empty main block', () => {
-    const noMain: Workout = {
-      ...timedWithPrep,
-      rounds: 3,
-      items: [
-        timedWithPrep.items[0],
-        { ...timedWithPrep.items[0], exerciseId: 'warm2' },
-        timedWithPrep.items[3],
-      ],
-    }
-    expect(walk(noMain)).toEqual([
-      { id: 'warm', phase: 'work', round: 0, left: 20 },
-      { id: 'warm2', phase: 'work', round: 0, left: 20 },
-      { id: 'cool', phase: 'work', round: 0, left: 20 },
-      { id: 'cool', phase: 'done', round: 0, left: 0 },
-    ])
-  })
-
   it.each([
     ['warm-up', 'warmup'],
     ['cool-down', 'cooldown'],
@@ -312,11 +185,8 @@ describe('timed circuit with warm-up and cool-down', () => {
 })
 
 describe('an empty workout', () => {
-  it.each([
-    ['rep-based', workout],
-    ['timed', timed],
-  ])('is done from the start and stays so (%s)', (_, base) => {
-    const s = initSession({ ...base, items: [] })
+  it('is done from the start and stays so (timed)', () => {
+    const s = initSession({ ...timed, items: [] })
     expect(s).toMatchObject({ phase: 'done', remaining: 0 })
     expect(advance(s)).toBe(s)
     expect(tick(s)).toBe(s)

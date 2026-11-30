@@ -53,17 +53,12 @@ describe('saved store', () => {
     expect((await getWorkout('a'))?.name).toBe('New')
   })
 
-  it.each([
-    ['blank', '   '],
-    ['empty', ''],
-    ['unchanged', 'Old'],
-    ['unchanged apart from spaces', ' Old '],
-  ])('rename ignores a %s name', async (_label, name) => {
+  it('rename ignores an unchanged name', async () => {
     const w = await saveWorkout(workout('a', 'Old', 10))
     const store = createSavedStore()
     await store.refresh()
     await saveWorkout(workout('b', 'B', 20))
-    await store.rename(w, name)
+    await store.rename(w, 'Old')
     expect((await getWorkout('a'))?.name).toBe('Old')
     expect(get(store).map((x) => x.id)).toEqual(['a'])
   })

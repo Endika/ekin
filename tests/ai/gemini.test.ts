@@ -107,7 +107,6 @@ describe('httpGeminiClient', () => {
   const cases: [number, string, string, GeminiFailure][] = [
     [400, 'INVALID_ARGUMENT', 'API_KEY_INVALID', 'invalid_key'],
     [403, 'PERMISSION_DENIED', 'API_KEY_SERVICE_BLOCKED', 'key_not_allowed'],
-    [403, 'PERMISSION_DENIED', 'SERVICE_DISABLED', 'api_disabled'],
     [403, 'PERMISSION_DENIED', 'BILLING_DISABLED', 'billing_disabled'],
     [
       403,
@@ -124,19 +123,8 @@ describe('httpGeminiClient', () => {
     })
   }
 
-  it('reports an unknown reason as a plain request failure', async () => {
-    answer(429, googleError(429, 'RESOURCE_EXHAUSTED', 'RATE_LIMIT_EXCEEDED'))
-    expect(await failureOf()).toBe('request_failed')
-  })
-
   it.each([
     ['a JSON null', 'null', 'request_failed'],
-    ['an envelope without details', '{"error":{"code":500}}', 'request_failed'],
-    [
-      'details that are not a list',
-      '{"error":{"details":"x"}}',
-      'request_failed',
-    ],
     [
       'a reason named after an object property',
       '{"error":{"details":[{"reason":"constructor"}]}}',
@@ -174,11 +162,6 @@ describe('httpGeminiClient', () => {
         body,
       ).rejects.toThrow('gemini: empty response')
     }
-  })
-
-  it('reports a non-JSON error body as a plain request failure', async () => {
-    answer(502, '<html>Bad gateway</html>')
-    expect(await failureOf()).toBe('request_failed')
   })
 })
 

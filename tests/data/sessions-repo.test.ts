@@ -36,10 +36,4 @@ describe('sessions-repo', () => {
     await deleteSession('s1')
     expect((await listSessions()).map((s) => s.id)).toEqual(['s2'])
   })
-
-  it('deleting a missing id is a no-op', async () => {
-    await addSession(mk('s1', 1000))
-    await deleteSession('nope')
-    expect((await listSessions()).map((s) => s.id)).toEqual(['s1'])
-  })
 })

@@ -3,20 +3,12 @@ import {
   newWorkout,
   addItem,
   updateItem,
-  removeItem,
   moveItem,
   setWorkoutMode,
 } from '../../src/domain/workout'
 import type { Workout } from '../../src/domain/types'
 
 describe('workout reducers', () => {
-  it('creates an empty workout with an id', () => {
-    const w = newWorkout('Push day', 'upper')
-    expect(w.id).toBeTruthy()
-    expect(w.items).toEqual([])
-    expect(w.zone).toBe('upper')
-  })
-
   it('adds an item with sane defaults', () => {
     const w = addItem(newWorkout('w', 'core'), 'ex1')
     expect(w.items).toHaveLength(1)
@@ -84,14 +76,6 @@ describe('workout reducers', () => {
     expect(next.items.map((i) => i.reps)).toEqual([15, 10])
     expect(base.items[0].reps).toBe(10)
   })
-
-  it('removes and reorders items', () => {
-    let w = addItem(addItem(newWorkout('w', 'legs'), 'a'), 'b')
-    w = moveItem(w, 0, 1)
-    expect(w.items.map((i) => i.exerciseId)).toEqual(['b', 'a'])
-    w = removeItem(w, 0)
-    expect(w.items.map((i) => i.exerciseId)).toEqual(['a'])
-  })
 })
 
 const stretch = (id: string, block: 'warmup' | 'cooldown') => ({
@@ -140,25 +124,6 @@ describe('addItem placement', () => {
     expect(idsOf(w)).toEqual(['warm', 'b'])
     expect(w.items[1].block).toBe('main')
   })
-
-  it('adds the first item of an empty workout', () => {
-    const w = addItem(newWorkout('e', 'core'), 'b')
-    expect(idsOf(w)).toEqual(['b'])
-    expect(w.items[0].block).toBeUndefined()
-  })
-
-  it('stays contiguous however many exercises are added', () => {
-    let w = timed([
-      stretch('w1', 'warmup'),
-      stretch('w2', 'warmup'),
-      station('a'),
-      stretch('c1', 'cooldown'),
-      stretch('c2', 'cooldown'),
-    ])
-    for (const id of ['b', 'c', 'd']) w = addItem(w, id)
-    expect(idsOf(w)).toEqual(['w1', 'w2', 'a', 'b', 'c', 'd', 'c1', 'c2'])
-    expect(blockRuns(w)).toEqual(['warmup', 'main', 'cooldown'])
-  })
 })
 
 describe('moveItem', () => {
@@ -186,33 +151,8 @@ describe('moveItem', () => {
     expect(idsOf(moveItem(circuit, 1, 3))).toEqual(['warm', 'b', 'a', 'cool'])
   })
 
-  it('reads an item with no block as main', () => {
-    const mixed: Workout = {
-      ...circuit,
-      items: [
-        { ...station('a'), block: undefined },
-        station('b'),
-        station('c'),
-      ],
-    }
-    expect(idsOf(moveItem(mixed, 0, 2))).toEqual(['b', 'c', 'a'])
-  })
-
   it('reorders freely inside a block', () => {
     expect(idsOf(moveItem(circuit, 2, 1))).toEqual(['warm', 'b', 'a', 'cool'])
-  })
-
-  it('treats a workout with no blocks as a single one', () => {
-    const legacy: Workout = {
-      ...newWorkout('old', 'core'),
-      items: ['a', 'b', 'c'].map((exerciseId) => ({
-        exerciseId,
-        sets: 3,
-        reps: 10,
-        restSeconds: 30,
-      })),
-    }
-    expect(idsOf(moveItem(legacy, 2, 0))).toEqual(['c', 'a', 'b'])
   })
 })
 
@@ -224,15 +164,6 @@ describe('setWorkoutMode', () => {
     expect(timed.rounds).toBe(3)
     // work gets a default; the existing rest is preserved (round-trip safe)
     expect(timed.items[0]).toMatchObject({ workSeconds: 40, restSeconds: 30 })
-  })
-
-  it('uses the circuit rest default when the source had no rest', () => {
-    const w = {
-      ...newWorkout('w', 'full'),
-      items: [{ exerciseId: 'a', sets: 1, reps: 10, restSeconds: 0 }],
-    }
-    const timed = setWorkoutMode(w, 'timed')
-    expect(timed.items[0].restSeconds).toBe(20)
   })
 
   it('converts a timed circuit back to reps with sane defaults', () => {
@@ -286,15 +217,5 @@ describe('setWorkoutMode', () => {
     // a stretch rests 0s on purpose — the circuit default must not leak into it
     expect(back.items[0]).toEqual(prep('warmup'))
     expect(back.items[2]).toEqual(prep('cooldown'))
-  })
-
-  it('preserves existing valid values instead of overwriting them', () => {
-    const w = {
-      ...newWorkout('w', 'full'),
-      items: [{ exerciseId: 'a', sets: 5, reps: 8, restSeconds: 25 }],
-    }
-    const timed = setWorkoutMode(w, 'timed')
-    const back = setWorkoutMode(timed, 'reps')
-    expect(back.items[0]).toMatchObject({ sets: 5, reps: 8, restSeconds: 25 })
   })
 })

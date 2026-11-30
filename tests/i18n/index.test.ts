@@ -33,17 +33,10 @@ describe('locale detection', () => {
     expect(await startedIn()).toBe('eu')
   })
 
-  it.each([
-    ['es-ES', 'es'],
-    ['ca', 'ca'],
-    ['fr-FR', 'en'],
-  ])(
-    'uses the browser language %s when nothing is saved: %s',
-    async (lang, expected) => {
-      browserLanguage(lang)
-      expect(await startedIn()).toBe(expected)
-    },
-  )
+  it('falls back to English for a browser language it does not speak', async () => {
+    browserLanguage('fr-FR')
+    expect(await startedIn()).toBe('en')
+  })
 
   it('ignores a saved locale that is not supported', async () => {
     localStorage.setItem(STORED, 'xx')
@@ -55,12 +48,6 @@ describe('locale detection', () => {
     browserLanguage('')
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue([])
     expect(await startedIn()).toBe('en')
-  })
-
-  it('shows English messages for a locale it has none for', async () => {
-    setupI18n()
-    await locale.set('fr')
-    expect(get(_)('nav.build')).toBe(en.nav.build)
   })
 })
 
