@@ -2,10 +2,9 @@ let sentinel: WakeLockSentinel | null = null
 
 export async function requestWakeLock(): Promise<void> {
   try {
-    if ('wakeLock' in navigator) {
-      sentinel = await navigator.wakeLock.request('screen')
-    }
+    sentinel = await navigator.wakeLock.request('screen')
   } catch {
+    // Also reached where the API is missing, since navigator.wakeLock is then undefined.
     sentinel = null
   }
 }

@@ -14,7 +14,8 @@
   import { saveWorkout } from '../data/workouts-repo'
   import { saved } from '../stores/saved-store'
   import { localizedInstructions } from '../domain/catalog'
-  import { primeSound, soundEnabled } from '../lib/sound'
+  import { primeSound } from '../lib/sound'
+  import { soundEnabled } from '../lib/soundSetting'
   import type { Exercise, WorkoutItem, Zone } from '../domain/types'
 
   let { onstart }: { onstart: () => void } = $props()

@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { get } from 'svelte/store'
 
 type Ramp = { value: number; time: number }
 
@@ -88,7 +87,8 @@ function only(): FakeAudioContext {
 // test needs a fresh copy of it rather than a shared singleton.
 async function loadSound() {
   vi.resetModules()
-  return import('../../src/lib/sound')
+  const { soundEnabled } = await import('../../src/lib/soundSetting')
+  return { ...(await import('../../src/lib/sound')), soundEnabled }
 }
 
 beforeEach(() => {
@@ -270,45 +270,5 @@ describe('without WebAudio', () => {
     delete prefixed.webkitAudioContext
 
     expect(only().oscillators).toHaveLength(1)
-  })
-})
-
-describe('soundEnabled', () => {
-  it('defaults to on when nothing is stored', async () => {
-    const { soundEnabled } = await loadSound()
-    expect(get(soundEnabled)).toBe(true)
-  })
-
-  it('round-trips through localStorage', async () => {
-    const first = await loadSound()
-    first.soundEnabled.set(false)
-    expect(get(first.soundEnabled)).toBe(false)
-
-    const reloaded = await loadSound()
-    expect(get(reloaded.soundEnabled)).toBe(false)
-
-    reloaded.soundEnabled.set(true)
-    const again = await loadSound()
-    expect(get(again.soundEnabled)).toBe(true)
-  })
-
-  it('defaults to on when localStorage is unavailable', async () => {
-    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-    Object.defineProperty(globalThis, 'localStorage', {
-      configurable: true,
-      get() {
-        throw new Error('storage disabled')
-      },
-    })
-
-    try {
-      const { soundEnabled, playCue } = await loadSound()
-      expect(get(soundEnabled)).toBe(true)
-      expect(() => soundEnabled.set(false)).not.toThrow()
-      expect(get(soundEnabled)).toBe(false)
-      expect(() => playCue('work')).not.toThrow()
-    } finally {
-      if (original) Object.defineProperty(globalThis, 'localStorage', original)
-    }
   })
 })

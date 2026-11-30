@@ -129,9 +129,7 @@ function startNextItemTimed(s: PlayerState): PlayerState {
 export function tick(s: PlayerState): PlayerState {
   // Rest always counts down; work only when the item is a timed one (a circuit
   // interval, or a warm-up / cool-down stretch held for a duration).
-  const counting =
-    s.phase === 'rest' ||
-    (s.phase === 'work' && isTimedItem(s.workout, s.itemIndex))
+  const counting = s.phase === 'rest' || isTimedItem(s.workout, s.itemIndex)
   if (!counting) return s
   if (s.remaining <= 1) return advance(s)
   return { ...s, remaining: s.remaining - 1 }

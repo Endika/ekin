@@ -6,7 +6,8 @@
   import { geminiKey } from '../stores/settings'
   import { theme, type Theme } from '../stores/theme'
   import { allExercises } from '../stores/catalog-store'
-  import { playCue, primeSound, soundEnabled } from '../lib/sound'
+  import { playCue, primeSound } from '../lib/sound'
+  import { soundEnabled } from '../lib/soundSetting'
 
   let { onclose }: { onclose: () => void } = $props()
   let keyInput = $state($geminiKey)

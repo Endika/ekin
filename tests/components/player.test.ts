@@ -11,7 +11,7 @@ import { mount, unmount, tick } from 'svelte'
 import { locale, waitLocale } from 'svelte-i18n'
 import '../../src/i18n'
 import SessionPlayer from '../../src/components/SessionPlayer.svelte'
-import { soundEnabled } from '../../src/lib/sound'
+import { soundEnabled } from '../../src/lib/soundSetting'
 import { loadCatalog } from '../../src/domain/catalog'
 import type { Workout } from '../../src/domain/types'
 
