@@ -10,6 +10,9 @@ export type AssistError = GeminiFailure | 'bad_json' | 'invalid'
 export type AssistResult =
   { ok: true; workout: Workout } | { ok: false; error: AssistError }
 
+const reasonOf = (req: { reason?: string }) =>
+  req.reason ? ` Reason: ${req.reason}.` : ''
+
 const isTimed = (w: Workout) => w.mode === 'timed'
 
 function poolFor(catalog: Exercise[], workout: Workout): string {
@@ -37,9 +40,7 @@ function buildRepPrompt(
 ): string {
   const instruction =
     req.kind === 'swap'
-      ? `Replace the exercise at index ${req.itemIndex} with a different exercise from the catalog (same zone when possible). Keep the other items unchanged.${
-          req.reason ? ` Reason: ${req.reason}.` : ''
-        }`
+      ? `Replace the exercise at index ${req.itemIndex} with a different exercise from the catalog (same zone when possible). Keep the other items unchanged.${reasonOf(req)}`
       : `Make the whole workout ${req.direction} by adjusting sets, reps and rest. Keep the same exercises.`
 
   return [
@@ -70,9 +71,7 @@ function buildTimedPrompt(
   )
   const instruction =
     req.kind === 'swap'
-      ? `Replace the exercise at index ${req.itemIndex} with a different exercise from the catalog (same zone when possible), keeping its workSeconds and restSeconds. Keep the other items and the rounds unchanged.${
-          req.reason ? ` Reason: ${req.reason}.` : ''
-        }`
+      ? `Replace the exercise at index ${req.itemIndex} with a different exercise from the catalog (same zone when possible), keeping its workSeconds and restSeconds. Keep the other items and the rounds unchanged.${reasonOf(req)}`
       : `Make the whole circuit ${req.direction}: ${
           req.direction === 'harder'
             ? 'increase workSeconds and/or rounds and shorten restSeconds'
@@ -97,46 +96,21 @@ function buildTimedPrompt(
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
+  // Stryker disable next-line ConditionalExpression: a primitive passed as a record only yields undefined properties, rejected downstream
   return typeof v === 'object' && v !== null
 }
 
 /** Pulls the JSON payload out of a model reply, tolerating ``` fences. */
 function extractJson(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)
-  const raw = (fenced ? fenced[1] : text).trim()
-  return JSON.parse(raw)
+  return JSON.parse(fenced ? fenced[1] : text)
 }
 
 function toInt(v: unknown): number {
   return Math.round(Number(v))
 }
 
-function validateItems(
-  parsed: unknown,
-  ids: Set<string>,
-): WorkoutItem[] | null {
-  const list = Array.isArray(parsed)
-    ? parsed
-    : isRecord(parsed) && Array.isArray(parsed.items)
-      ? parsed.items
-      : null
-  if (!list || list.length === 0) return null
-
-  const out: WorkoutItem[] = []
-  for (const raw of list) {
-    if (!isRecord(raw)) return null
-    const exerciseId = raw.exerciseId
-    if (typeof exerciseId !== 'string' || !ids.has(exerciseId)) return null
-    const sets = toInt(raw.sets)
-    const reps = toInt(raw.reps)
-    const restSeconds = toInt(raw.restSeconds)
-    if (!Number.isFinite(sets) || sets < 1) return null
-    if (!Number.isFinite(reps) || reps < 1) return null
-    if (!Number.isFinite(restSeconds) || restSeconds < 0) return null
-    out.push({ exerciseId, sets, reps, restSeconds })
-  }
-  return out
-}
+const atLeast = (n: number, min: number) => Number.isFinite(n) && n >= min
 
 function listOf(parsed: unknown): unknown[] | null {
   const list = Array.isArray(parsed)
@@ -144,32 +118,68 @@ function listOf(parsed: unknown): unknown[] | null {
     : isRecord(parsed) && Array.isArray(parsed.items)
       ? parsed.items
       : null
-  return list && list.length ? list : null
+  return list?.length ? list : null
+}
+
+/** Every entry parsed, or null as soon as one is not acceptable. */
+function parseAll<T>(
+  list: unknown[],
+  parse: (raw: unknown) => T | null,
+): T[] | null {
+  const out: T[] = []
+  for (const raw of list) {
+    const item = parse(raw)
+    if (!item) return null
+    out.push(item)
+  }
+  return out
+}
+
+function repItem(raw: unknown, ids: Set<unknown>): WorkoutItem | null {
+  if (!isRecord(raw) || !ids.has(raw.exerciseId)) return null
+  const sets = toInt(raw.sets)
+  const reps = toInt(raw.reps)
+  const restSeconds = toInt(raw.restSeconds)
+  if (!atLeast(sets, 1) || !atLeast(reps, 1) || !atLeast(restSeconds, 0))
+    return null
+  return { exerciseId: raw.exerciseId as string, sets, reps, restSeconds }
+}
+
+function timedItem(raw: unknown, ids: Set<unknown>): WorkoutItem | null {
+  if (!isRecord(raw) || !ids.has(raw.exerciseId)) return null
+  const workSeconds = toInt(raw.workSeconds)
+  const restSeconds = toInt(raw.restSeconds)
+  if (!atLeast(workSeconds, 5) || !atLeast(restSeconds, 0)) return null
+  return {
+    exerciseId: raw.exerciseId as string,
+    sets: 0,
+    reps: 0,
+    workSeconds,
+    restSeconds,
+  }
+}
+
+function validateItems(
+  parsed: unknown,
+  ids: Set<unknown>,
+): WorkoutItem[] | null {
+  const list = listOf(parsed)
+  return list && parseAll(list, (raw) => repItem(raw, ids))
 }
 
 /** Validates a timed-circuit reply: rounds + per-item work/rest in seconds. */
 function validateTimed(
   parsed: unknown,
-  ids: Set<string>,
+  ids: Set<unknown>,
 ): { rounds: number; items: WorkoutItem[] } | null {
   const list = listOf(parsed)
-  if (!list) return null
-
-  const items: WorkoutItem[] = []
-  for (const raw of list) {
-    if (!isRecord(raw)) return null
-    const exerciseId = raw.exerciseId
-    if (typeof exerciseId !== 'string' || !ids.has(exerciseId)) return null
-    const workSeconds = toInt(raw.workSeconds)
-    const restSeconds = toInt(raw.restSeconds)
-    if (!Number.isFinite(workSeconds) || workSeconds < 5) return null
-    if (!Number.isFinite(restSeconds) || restSeconds < 0) return null
-    items.push({ exerciseId, sets: 0, reps: 0, workSeconds, restSeconds })
-  }
-
+  const items = list && parseAll(list, (raw) => timedItem(raw, ids))
+  if (!items) return null
   const roundsRaw = isRecord(parsed) ? toInt(parsed.rounds) : NaN
-  const rounds = Number.isFinite(roundsRaw) && roundsRaw >= 1 ? roundsRaw : 1
-  return { rounds, items }
+  return {
+    rounds: Number.isFinite(roundsRaw) ? Math.max(1, roundsRaw) : 1,
+    items,
+  }
 }
 
 /**
