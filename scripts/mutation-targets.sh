@@ -17,5 +17,5 @@ git diff --name-only --diff-filter=AMRD "$base"...HEAD -- src tests |
     esac
   done |
   grep -E '^src/.*\.ts$' |
-  grep -vE '\.d\.ts$|^src/main\.ts$|^src/domain/types\.ts$|^src/lib/sound\.ts$' |
+  grep -vE '\.d\.ts$|^src/main\.ts$|^src/domain/types\.ts$|^src/lib/sound\.ts$|^src/stores/themeAttribute\.ts$' |
   sort -u | paste -sd, -

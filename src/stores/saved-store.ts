@@ -2,7 +2,7 @@ import { writable } from 'svelte/store'
 import type { Workout } from '../domain/types'
 import { listWorkouts, deleteWorkout, saveWorkout } from '../data/workouts-repo'
 
-function createSavedStore() {
+export function createSavedStore() {
   const { subscribe, set } = writable<Workout[]>([])
 
   async function refresh() {
