@@ -14,14 +14,15 @@ export function newWorkout(name: string, zone: Zone): Workout {
 const CIRCUIT_DEFAULTS = { workSeconds: 40, restSeconds: 20, rounds: 3 }
 const REP_DEFAULTS = { sets: 3, reps: 10, restSeconds: 30 }
 
+export const blockOf = (it: WorkoutItem): WorkoutBlock => it.block ?? 'main'
+
 /**
  * A warm-up or cool-down item is a stretch held for a duration with no rest after it: its
  * `restSeconds: 0` is the prescription, not a missing value. Both conversions below leave
  * those items alone, or switching modes would hand every stretch 20s of rest (timed) or
  * 30s (reps) and never give it back on the way home.
  */
-const isPrep = (it: WorkoutItem) =>
-  it.block === 'warmup' || it.block === 'cooldown'
+const isPrep = (it: WorkoutItem) => blockOf(it) !== 'main'
 
 /**
  * Convert a workout between rep-based and timed-circuit form, filling the target
@@ -83,7 +84,7 @@ export function setWorkoutMode(w: Workout, mode: WorkoutMode): Workout {
  */
 function mainEnd(items: WorkoutItem[]): number {
   const lastOf = (block: WorkoutBlock) =>
-    items.findLastIndex((it) => (it.block ?? 'main') === block)
+    items.findLastIndex((it) => blockOf(it) === block)
   const lastMain = lastOf('main')
   // No main item at all: after the warm-up, i.e. index 0 when there is not even one.
   return lastMain >= 0 ? lastMain + 1 : lastOf('warmup') + 1
@@ -96,7 +97,7 @@ export function addItem(w: Workout, exerciseId: string): Workout {
   // its 30s hold and 0s rest to what is meant to be a circuit station.
   const build = (): WorkoutItem => {
     if (w.mode !== 'timed') return { exerciseId, ...REP_DEFAULTS }
-    const ref = w.items.find((it) => (it.block ?? 'main') === 'main')
+    const ref = w.items.find((it) => blockOf(it) === 'main')
     return {
       exerciseId,
       sets: 0,
@@ -146,12 +147,12 @@ export function removeItem(w: Workout, index: number): Workout {
  * one block and nothing is clamped — legacy workouts reorder exactly as before.
  */
 export function moveItem(w: Workout, from: number, to: number): Workout {
-  const blockOf = (i: number) => w.items[i].block ?? 'main'
-  const block = blockOf(from)
+  const blockAt = (i: number) => blockOf(w.items[i])
+  const block = blockAt(from)
   let start = from
-  while (start > 0 && blockOf(start - 1) === block) start--
+  while (start > 0 && blockAt(start - 1) === block) start--
   let end = from + 1
-  while (end < w.items.length && blockOf(end) === block) end++
+  while (end < w.items.length && blockAt(end) === block) end++
 
   const items = [...w.items]
   const [it] = items.splice(from, 1)

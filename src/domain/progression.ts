@@ -25,7 +25,6 @@ export function exerciseSeries(
     .filter((s) =>
       s.logs.some((l) => l.exerciseId === exerciseId && hasReps(l)),
     )
-    .slice()
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((s) => ({
       dateMs: s.startedAt,
@@ -40,10 +39,8 @@ export function exercisedIds(sessions: Session[]): string[] {
     for (const l of s.logs) {
       if (!hasReps(l)) continue
       const prev = lastUse.get(l.exerciseId) ?? 0
-      if (s.startedAt > prev) lastUse.set(l.exerciseId, s.startedAt)
+      lastUse.set(l.exerciseId, Math.max(prev, s.startedAt))
     }
   }
-  return [...lastUse.keys()].sort(
-    (a, b) => (lastUse.get(b) ?? 0) - (lastUse.get(a) ?? 0),
-  )
+  return [...lastUse].sort(([, a], [, b]) => b - a).map(([id]) => id)
 }

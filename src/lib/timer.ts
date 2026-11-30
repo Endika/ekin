@@ -1,4 +1,5 @@
 import type { Workout } from '../domain/types'
+import { blockOf } from '../domain/workout'
 
 export type Phase = 'work' | 'rest' | 'done'
 
@@ -94,11 +95,11 @@ function advanceTimed(s: PlayerState): PlayerState {
  * items once than to loop forever over an empty range.
  */
 function mainRange(w: Workout): { start: number; end: number } {
-  const blockOf = (i: number) => w.items[i].block ?? 'main'
+  const blockAt = (i: number) => blockOf(w.items[i])
   let start = 0
-  while (start < w.items.length && blockOf(start) === 'warmup') start++
+  while (start < w.items.length && blockAt(start) === 'warmup') start++
   let end = w.items.length
-  while (end > start && blockOf(end - 1) === 'cooldown') end--
+  while (end > start && blockAt(end - 1) === 'cooldown') end--
   return { start, end }
 }
 
