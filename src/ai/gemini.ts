@@ -16,14 +16,14 @@ export type GeminiFailure =
   | 'key_restricted'
   | 'request_failed'
 
-const REASONS: Record<string, GeminiFailure> = {
-  API_KEY_INVALID: 'invalid_key',
-  API_KEY_SERVICE_BLOCKED: 'key_not_allowed',
-  SERVICE_DISABLED: 'api_disabled',
-  BILLING_DISABLED: 'billing_disabled',
-  API_KEY_HTTP_REFERRER_BLOCKED: 'key_restricted',
-  API_KEY_IP_ADDRESS_BLOCKED: 'key_restricted',
-}
+const REASONS = new Map<unknown, GeminiFailure>([
+  ['API_KEY_INVALID', 'invalid_key'],
+  ['API_KEY_SERVICE_BLOCKED', 'key_not_allowed'],
+  ['SERVICE_DISABLED', 'api_disabled'],
+  ['BILLING_DISABLED', 'billing_disabled'],
+  ['API_KEY_HTTP_REFERRER_BLOCKED', 'key_restricted'],
+  ['API_KEY_IP_ADDRESS_BLOCKED', 'key_restricted'],
+])
 
 export class GeminiError extends Error {
   constructor(readonly reason: GeminiFailure) {
@@ -35,7 +35,7 @@ async function failureOf(res: Response): Promise<GeminiFailure> {
   try {
     const body = await res.json()
     for (const d of body.error.details) {
-      const known = REASONS[d?.reason]
+      const known = REASONS.get(d?.reason)
       if (known) return known
     }
   } catch {
