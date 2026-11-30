@@ -138,6 +138,11 @@ describe('httpGeminiClient', () => {
       'request_failed',
     ],
     [
+      'a reason named after an object property',
+      '{"error":{"details":[{"reason":"constructor"}]}}',
+      'request_failed',
+    ],
+    [
       'a null entry before a known reason',
       '{"error":{"details":[null,{"reason":"SERVICE_DISABLED"}]}}',
       'api_disabled',
