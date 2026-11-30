@@ -27,3 +27,6 @@ dev-dist
 # Local secrets (never commit)
 .gemini-key
 .env.local
+
+.stryker-tmp/
+reports/
