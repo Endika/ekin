@@ -19,6 +19,7 @@ export type Locale = (typeof locales)[number]['code']
 
 const SUPPORTED = locales.map((l) => l.code) as readonly string[]
 const STORAGE_KEY = 'ekin:locale'
+const FALLBACK: Locale = 'en'
 
 addMessages('en', en)
 addMessages('es', es)
@@ -36,11 +37,11 @@ function detect(): Locale {
   if (isSupported(saved)) return saved
   const nav = getLocaleFromNavigator()?.slice(0, 2)
   if (isSupported(nav)) return nav
-  return 'en'
+  return FALLBACK
 }
 
 export function setupI18n(): void {
-  init({ fallbackLocale: 'en', initialLocale: detect() })
+  init({ fallbackLocale: FALLBACK, initialLocale: detect() })
 }
 
 export function setLocale(code: Locale): void {
