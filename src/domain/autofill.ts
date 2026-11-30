@@ -55,11 +55,9 @@ function groupBy<T>(items: T[], key: (item: T) => string): T[][] {
 /** Round-robin the lists, so consecutive picks come from different groups. */
 function interleave<T>(lists: T[][]): T[] {
   const max = Math.max(0, ...lists.map((l) => l.length))
-  const out: T[] = []
-  for (let i = 0; i < max; i++) {
-    for (const l of lists) if (l[i]) out.push(l[i])
-  }
-  return out
+  return Array.from({ length: max }, (_, i) =>
+    lists.filter((l) => i < l.length).map((l) => l[i]),
+  ).flat()
 }
 
 /**
@@ -74,7 +72,6 @@ function candidatesFor(
 ): Exercise[] {
   const eligible = catalog
     .filter((e) => LEVEL_RANK[e.level] <= LEVEL_RANK[level])
-    .slice()
     .sort(byId)
 
   if (zone !== 'full') return eligible.filter((e) => e.zone === zone)
@@ -105,6 +102,8 @@ function strengthOrder(candidates: Exercise[], variant: number): Exercise[] {
   return interleave(groups.map((g) => rotate(g, variant)))
 }
 
+const stepOf = (e: Exercise) => e.chain?.step ?? 0
+
 /**
  * Keep one exercise per progression chain, so a routine cannot serve four variations of
  * the same push-up. The variant decides which step of the chain comes up, so successive
@@ -112,13 +111,12 @@ function strengthOrder(candidates: Exercise[], variant: number): Exercise[] {
  */
 function oneStepPerChain(list: Exercise[], variant: number): Exercise[] {
   return groupBy(list, (e) => e.chain?.id ?? e.id).map((chain) => {
-    if (chain.length === 1) return chain[0]
     // Rotate over the STEPS, not the exercises: a step can hold several equally hard
     // alternatives (the push chain has five at step 0), and rotating by position would
     // just walk sideways through those instead of climbing the progression.
     const steps = groupBy(
-      chain.slice().sort((a, b) => (a.chain?.step ?? 0) - (b.chain?.step ?? 0)),
-      (e) => String(e.chain?.step ?? 0),
+      chain.sort((a, b) => stepOf(a) - stepOf(b)),
+      (e) => String(stepOf(e)),
     )
     return rotate(rotate(steps, variant)[0], variant)[0]
   })
@@ -148,10 +146,10 @@ function prepBlock(
   const pick = block === 'warmup' ? isDynamicStretch : isStaticStretch
   const exerciseById = new Map(catalog.map((e) => [e.id, e]))
   const worked = new Set(
-    main.flatMap((it) => exerciseById.get(it.exerciseId)?.primaryMuscles ?? []),
+    main.flatMap((it) => exerciseById.get(it.exerciseId)!.primaryMuscles),
   )
 
-  const candidates = catalog.filter(pick).slice().sort(byId)
+  const candidates = catalog.filter(pick).sort(byId)
   const matching = candidates.filter((e) =>
     e.primaryMuscles.some((m) => worked.has(m)),
   )
@@ -191,7 +189,6 @@ function fillMain(candidates: Exercise[], budget: number): WorkoutItem[] {
     if (used + cost > budget && main.length > 0) break
     main.push(item)
     used += cost
-    if (used >= budget) break
   }
   return main
 }
@@ -269,8 +266,7 @@ function circuitOrder(candidates: Exercise[]): Exercise[] {
 
 /** Rotate an array left by `by` positions (wrapping); identity for empty/0. */
 function rotate<T>(arr: T[], by: number): T[] {
-  if (arr.length === 0) return arr
-  const k = ((by % arr.length) + arr.length) % arr.length
+  const k = by % arr.length
   return [...arr.slice(k), ...arr.slice(0, k)]
 }
 
