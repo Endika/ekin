@@ -115,6 +115,33 @@ describe('autofill', () => {
     expect(ids(first)).not.toEqual(ids(second))
   })
 
+  it('picks by id and fills the budget without overshooting it', () => {
+    const six = ['f', 'b', 'e', 'a', 'd', 'c'].map((id) =>
+      ex(id, 'legs', 'beginner'),
+    )
+    const mainIds = (minutes: number) =>
+      autofill(six, { zone: 'legs', minutes, level: 'beginner' }).items.map(
+        (i) => i.exerciseId,
+      )
+    expect(mainIds(9)).toEqual(['a', 'b', 'c'])
+    expect(mainIds(6)).toEqual(['a', 'b'])
+    expect(mainIds(1)).toEqual(['a'])
+  })
+
+  it('interleaves the zones of a full-body routine', () => {
+    const m = (id: string, zone: Zone, muscle: string): Exercise => ({
+      ...ex(id, zone, 'beginner'),
+      primaryMuscles: [muscle],
+    })
+    const cat = [
+      m('a', 'legs', 'quads'),
+      m('b', 'legs', 'calves'),
+      m('c', 'core', 'abs'),
+    ]
+    const w = autofill(cat, { zone: 'full', minutes: 30, level: 'beginner' })
+    expect(w.items.map((i) => i.exerciseId)).toEqual(['a', 'c', 'b'])
+  })
+
   it('is deterministic for the same variant', () => {
     const input = {
       zone: 'legs' as Zone,
@@ -196,14 +223,14 @@ describe('autofill', () => {
       chain: { id: 'push', step },
     })
     const cat = [
-      rung('easy-a', 0),
-      rung('easy-b', 0),
-      rung('easy-c', 0),
-      rung('mid', 1),
-      rung('hard', 2),
+      rung('c-easy-a', 0),
+      rung('c-easy-b', 0),
+      rung('c-easy-c', 0),
+      rung('b-mid', 1),
+      rung('a-hard', 2),
     ]
     const stepOf = (id: string) => cat.find((e) => e.id === id)!.chain!.step
-    const seen = new Set<number>()
+    const seen: number[] = []
     for (let variant = 0; variant < 3; variant++) {
       const w = autofill(cat, {
         zone: 'upper',
@@ -213,9 +240,9 @@ describe('autofill', () => {
       })
       const main = w.items.filter((i) => (i.block ?? 'main') === 'main')
       expect(main).toHaveLength(1) // one rung per chain, always
-      seen.add(stepOf(main[0].exerciseId))
+      seen.push(stepOf(main[0].exerciseId))
     }
-    expect([...seen].sort()).toEqual([0, 1, 2])
+    expect(seen).toEqual([0, 1, 2])
   })
 
   it('builds the session as warm-up, main, cool-down in that order', () => {
@@ -293,6 +320,7 @@ describe('autofill', () => {
   it('returns a valid editable workout', () => {
     const w = autofill(catalog, { zone: 'legs', minutes: 20, level: 'expert' })
     expect(w.id).toBeTruthy()
+    expect(w.name).toBe('Legs · 20 min')
     expect(w.zone).toBe('legs')
     for (const it of w.items) {
       expect(it.sets).toBeGreaterThan(0)
@@ -363,8 +391,9 @@ describe('autofill — circuit goal', () => {
     })
     const cats = blocks(w, 'main').map((it) => catOf(it.exerciseId))
     expect(cats).not.toContain('stretching') // stretching excluded from the circuit
-    // the energetic ones come first
-    expect(cats[0]).toMatch(/plyometrics|cardio/)
+    // the energetic ones come first, and nothing is picked twice
+    expect(cats.slice(0, 2).sort()).toEqual(['cardio', 'plyometrics'])
+    expect(idsOf(blocks(w, 'main')).sort()).toEqual(['c1', 'p1', 's1', 's2'])
   })
 
   it('is deterministic for the same variant', () => {
@@ -402,6 +431,7 @@ describe('autofill — circuit goal', () => {
     const ids0 = v0.items.map((i) => i.exerciseId)
     const ids1 = v1.items.map((i) => i.exerciseId)
     expect(ids0).not.toEqual(ids1)
+    expect(ids0).toHaveLength(6)
   })
 
   it("goal 'strength' matches the default rep-based output", () => {
@@ -552,5 +582,72 @@ describe('autofill — prep costs only what it spends', () => {
       0,
     )
     expect(seconds).toBe(7 * 60)
+  })
+})
+
+describe('autofill — which stretches the prep picks', () => {
+  const stretch = (id: string, zone: Zone, muscles: string[]): Exercise =>
+    withMuscles(ex(id, zone, 'beginner', 'stretching'), muscles)
+  const cooldownIds = (cat: Exercise[], zone: Zone, minutes: number) =>
+    idsOf(
+      blocks(autofill(cat, { zone, minutes, level: 'beginner' }), 'cooldown'),
+    )
+
+  // Static stretches by id: a-near and d-hit sit in the zone, c-out does not.
+  // b-hit and d-hit train what the session works; d-hit also lists a muscle it does not.
+  const pool: Exercise[] = [
+    stretch('d-hit', 'legs', ['calves', 'quadriceps']),
+    withMuscles(ex('s1', 'legs', 'beginner'), ['quadriceps']),
+    stretch('b-hit', 'legs', ['quadriceps']),
+    stretch('c-out', 'core', ['abdominals']),
+    stretch('a-near', 'legs', ['hamstrings']),
+  ]
+
+  it.each([
+    ['a zone', 'legs', ['b-hit', 'd-hit', 'a-near']],
+    ['full body', 'full', ['b-hit', 'd-hit', 'a-near', 'c-out']],
+  ] as const)(
+    'puts the worked muscles first, then the rest of %s',
+    (_, zone, expected) => {
+      expect(cooldownIds(pool, zone, 20)).toEqual(expected)
+    },
+  )
+
+  it('matches the stretches to what the budget-reserving pass trains', () => {
+    // 7 minutes holds back 42s for prep but buys a single 30s stretch, so the main block
+    // ends up two exercises long while only the first was in view when stretches were chosen.
+    const cat = [
+      withMuscles(ex('s1', 'legs', 'beginner'), ['quadriceps']),
+      withMuscles(ex('s2', 'legs', 'beginner'), ['hamstrings']),
+      withMuscles(ex('s3', 'legs', 'beginner'), ['glutes']),
+      stretch('a-ham', 'legs', ['hamstrings']),
+      stretch('z-quad', 'legs', ['quadriceps']),
+    ]
+    expect(cooldownIds(cat, 'legs', 7)).toEqual(['z-quad'])
+  })
+
+  it('counts a circuit round in whole rounds of what is left after prep', () => {
+    const cat = [
+      ...['p1', 'p2', 'p3'].map((id) =>
+        withMuscles(ex(id, 'legs', 'beginner', 'plyometrics'), ['quadriceps']),
+      ),
+      stretch('Sit_Squats', 'legs', ['quadriceps']),
+      stretch('st1', 'legs', ['quadriceps']),
+    ]
+    const w = autofill(cat, {
+      zone: 'legs',
+      minutes: 11,
+      level: 'beginner',
+      goal: 'circuit',
+    })
+    expect(w.items.map((i) => i.block)).toEqual([
+      'warmup',
+      'main',
+      'main',
+      'main',
+      'cooldown',
+    ])
+    // 660s - 60s of prep = 600s over a 180s round
+    expect(w.rounds).toBe(3)
   })
 })
