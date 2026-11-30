@@ -10,7 +10,7 @@ import type { Exercise } from './types'
  * follows), whereas a dynamic one left in the cool-down is merely a missed opportunity.
  * So anything ambiguous stays static.
  */
-const DYNAMIC_STRETCHES = new Set([
+export const DYNAMIC_STRETCHES: ReadonlySet<string> = new Set([
   'Ankle_Circles',
   'Arm_Circles',
   'Cat_Stretch',
