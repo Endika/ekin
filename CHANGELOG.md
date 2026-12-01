@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.5](https://github.com/Endika/ekin/compare/v1.17.4...v1.17.5) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump glob override to 14 and cross-spawn to 7.1 ([73cac0c](https://github.com/Endika/ekin/commit/73cac0cd7010e0a94d93405fa93b74fdbbfea335))
+
 ## [1.17.4](https://github.com/Endika/ekin/compare/v1.17.3...v1.17.4) (2026-11-30)
 
 
