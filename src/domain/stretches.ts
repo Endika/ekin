@@ -38,7 +38,7 @@ export const DYNAMIC_STRETCHES: ReadonlySet<string> = new Set([
   'Wrist_Circles',
 ])
 
-export const isStretch = (e: Exercise): boolean => e.category === 'stretching'
+const isStretch = (e: Exercise): boolean => e.category === 'stretching'
 
 /**
  * Imported exercises classify themselves via `stretchKind`; free-exercise-db ones fall

@@ -1,7 +1,7 @@
 import type { Workout } from '../domain/types'
 import { blockOf } from '../domain/workout'
 
-export type Phase = 'work' | 'rest' | 'done'
+type Phase = 'work' | 'rest' | 'done'
 
 export interface PlayerState {
   workout: Workout
