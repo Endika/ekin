@@ -56,5 +56,20 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
-  test: { environment: 'jsdom', setupFiles: ['tests/setup.ts'] },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['tests/setup.ts'],
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['**/*.d.ts'],
+      reporter: ['text'],
+      thresholds: {
+        autoUpdate: (value: number) => Math.floor(value),
+        lines: 100,
+        branches: 96,
+        functions: 100,
+        statements: 100,
+      },
+    },
+  },
 }))
