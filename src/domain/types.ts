@@ -7,7 +7,7 @@ export type Level = 'beginner' | 'intermediate' | 'expert'
  * the dataset emits rather than failing the build on an unknown one. Used to
  * bias circuit auto-fill toward higher-energy movements.
  */
-export type Category = string
+type Category = string
 
 export interface Exercise {
   id: string
@@ -89,7 +89,7 @@ export interface Workout {
   rounds?: number
 }
 
-export interface SetLog {
+interface SetLog {
   setIndex: number
   reps: number
 }
