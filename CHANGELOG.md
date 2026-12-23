@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.6](https://github.com/Endika/ekin/compare/v1.17.5...v1.17.6) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update postcss-selector-parser and semver to clear their advisories ([4d45422](https://github.com/Endika/ekin/commit/4d45422316dcf5bb7aa3b2ac82071545f1c7a3d8))
+
 ## [1.17.5](https://github.com/Endika/ekin/compare/v1.17.4...v1.17.5) (2026-12-01)
 
 
