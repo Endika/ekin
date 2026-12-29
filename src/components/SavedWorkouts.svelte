@@ -72,7 +72,7 @@
                 <input
                   class="rename"
                   bind:value={editName}
-                  use:autofocus
+                  {@attach autofocus}
                   onblur={() => commitEdit(w)}
                   onkeydown={(e) => {
                     if (e.key === 'Enter') commitEdit(w)

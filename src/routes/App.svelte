@@ -46,14 +46,14 @@
   <nav class="tabs" style="--idx: {view === 'builder' ? 0 : 1}">
     <span class="indicator" aria-hidden="true"></span>
     <button
-      class:active={view === 'builder'}
+      class={{ active: view === 'builder' }}
       onclick={() => (view = 'builder')}
     >
       <Icon name="build" size={18} />
       {$_('nav.build')}
     </button>
     <button
-      class:active={view === 'history'}
+      class={{ active: view === 'history' }}
       onclick={() => (view = 'history')}
     >
       <Icon name="chart" size={18} />

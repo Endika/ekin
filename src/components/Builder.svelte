@@ -80,10 +80,16 @@
   </div>
 
   <div class="type" role="group" aria-label={$_('autofill.goal')}>
-    <button class:active={!isTimed} onclick={() => builder.setMode('reps')}>
+    <button
+      class={{ active: !isTimed }}
+      onclick={() => builder.setMode('reps')}
+    >
       {$_('autofill.goal_strength')}
     </button>
-    <button class:active={isTimed} onclick={() => builder.setMode('timed')}>
+    <button
+      class={{ active: isTimed }}
+      onclick={() => builder.setMode('timed')}
+    >
       {$_('autofill.goal_circuit')}
     </button>
   </div>
@@ -91,7 +97,7 @@
   <div class="zones" role="group" aria-label={$_('autofill.zone')}>
     {#each zones as z (z)}
       <button
-        class:active={$builder.zone === z}
+        class={{ active: $builder.zone === z }}
         onclick={() => builder.setZone(z)}
       >
         {$_('zone.' + z)}

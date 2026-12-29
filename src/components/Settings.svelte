@@ -117,7 +117,7 @@
       <div class="seg" role="group" aria-label={$_('settings.theme')}>
         {#each themes as t (t.value)}
           <button
-            class:active={$theme === t.value}
+            class={{ active: $theme === t.value }}
             onclick={() => theme.set(t.value)}
           >
             <Icon name={t.icon} size={16} />
@@ -129,7 +129,7 @@
 
     <div class="field">
       <label class="switch-row">
-        <span class="glyph" class:on={$soundEnabled}>
+        <span class={['glyph', { on: $soundEnabled }]}>
           <Icon name={$soundEnabled ? 'volume' : 'volume-off'} size={18} />
         </span>
         <span class="name">{$_('settings.sound')}</span>

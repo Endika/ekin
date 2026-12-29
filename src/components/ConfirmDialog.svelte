@@ -28,7 +28,7 @@
     <p class="msg">{message}</p>
     <div class="actions">
       <button class="cancel" onclick={oncancel}>{$_('common.cancel')}</button>
-      <button class="confirm" class:danger onclick={onconfirm}>
+      <button class={['confirm', { danger }]} onclick={onconfirm}>
         {confirmLabel}
       </button>
     </div>

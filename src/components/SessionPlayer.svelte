@@ -247,7 +247,7 @@
 
         <div class="dots" aria-label={$_('a11y.setProgress')}>
           {#each Array(workout.items[player.itemIndex].sets) as _, d (d)}
-            <span class="dot" class:on={d <= player.setIndex}></span>
+            <span class={['dot', { on: d <= player.setIndex }]}></span>
           {/each}
         </div>
 

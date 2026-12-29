@@ -61,8 +61,7 @@
     <!-- Always a button, image or not: 140 of the 355 exercises have no image, and a
          plain span left their instructions unreachable. -->
     <button
-      class="thumb"
-      class:fallback={!showImage}
+      class={['thumb', { fallback: !showImage }]}
       onclick={() => onpreview?.(showImage ? image! : '', name)}
       aria-label={name}
     >
