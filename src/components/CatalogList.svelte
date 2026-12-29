@@ -21,7 +21,7 @@
     <div class="zones">
       {#each zones as z (z)}
         <button
-          class:active={$zoneFilter === z}
+          class={{ active: $zoneFilter === z }}
           onclick={() => ($zoneFilter = z)}
         >
           {$_('zone.' + z)}
