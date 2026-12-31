@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.7](https://github.com/Endika/ekin/compare/v1.17.6...v1.17.7) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump dev dependencies to clear security advisories ([69ea9d3](https://github.com/Endika/ekin/commit/69ea9d3bec803e5b7c3ebe70b1470e1ca987b8ee))
+
 ## [1.17.6](https://github.com/Endika/ekin/compare/v1.17.5...v1.17.6) (2026-12-23)
 
 
